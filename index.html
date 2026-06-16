@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tamsis Cinema</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#111;display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:sans-serif}
+.app{width:100%;max-width:680px;min-height:600px;background:linear-gradient(135deg,#0a0a1a 0%,#1a0a2e 50%,#0a1a0a 100%);border-radius:12px;overflow:hidden;position:relative}
+.stars{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.star{position:absolute;width:2px;height:2px;background:#fff;border-radius:50%;opacity:0.5}
+.topbar{position:absolute;top:0;left:0;right:0;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 1.25rem;z-index:20;background:rgba(0,0,0,0.3);border-bottom:1px solid rgba(255,255,255,0.06)}
+.topbar-title{color:rgba(255,255,255,0.7);font-size:.85rem;letter-spacing:2px;font-weight:500}
+.topbar-right{display:flex;align-items:center;gap:.5rem}
+.hamburger{background:none;border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:.35rem .5rem;cursor:pointer;display:flex;flex-direction:column;gap:4px;transition:all .2s}
+.hamburger:hover{background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.4)}
+.hamburger span{display:block;width:20px;height:2px;background:#fff;border-radius:1px}
+.zoom-btn{background:none;border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:.35rem .55rem;cursor:pointer;color:#fff;font-size:1rem;line-height:1;transition:all .2s;display:flex;align-items:center;justify-content:center}
+.zoom-btn:hover{background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.4)}
+.fs-overlay{display:none;position:fixed;inset:0;z-index:9999;background:#000;align-items:center;justify-content:center}
+.fs-overlay.active{display:flex}
+.fs-inner{width:100%;max-width:700px;height:100vh;max-height:100vh;overflow-y:auto;position:relative;background:linear-gradient(135deg,#0a0a1a 0%,#1a0a2e 50%,#0a1a0a 100%)}
+.esc-hint{position:fixed;top:1rem;right:1rem;z-index:10001;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:8px;padding:.35rem .75rem;color:rgba(255,255,255,0.5);font-size:.75rem;pointer-events:none}
+.screen{display:none;padding:4.5rem 1.5rem 1.5rem;min-height:600px;flex-direction:column;align-items:center;justify-content:center;position:relative;z-index:1}
+.screen.active{display:flex}
+.content{width:100%;max-width:440px;text-align:center}
+h1{font-size:1.9rem;font-weight:500;color:#fff;letter-spacing:2px;margin-bottom:.4rem}
+.subtitle{color:#999;font-size:.88rem;margin-bottom:1.75rem;letter-spacing:1px}
+.logo{font-size:3.5rem;margin-bottom:.75rem}
+.btn{display:block;width:100%;padding:.8rem 1.25rem;border-radius:10px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.07);color:#fff;font-size:.95rem;font-weight:500;cursor:pointer;margin-bottom:.65rem;transition:all .2s;text-align:center}
+.btn:hover{background:rgba(255,255,255,0.16);border-color:rgba(255,255,255,0.45);transform:translateY(-1px)}
+.btn-primary{background:#7c3aed;border-color:#7c3aed}
+.btn-primary:hover{background:#6d28d9;border-color:#6d28d9}
+.btn-gold{background:#b45309;border-color:#b45309}
+.btn-gold:hover{background:#92400e;border-color:#92400e}
+.back-btn{background:transparent;border:1px solid rgba(255,255,255,0.18);color:#999;padding:.45rem .9rem;border-radius:8px;cursor:pointer;font-size:.82rem;margin-bottom:1.25rem;align-self:flex-start}
+.back-btn:hover{color:#fff;border-color:rgba(255,255,255,0.45)}
+.step-bar{display:flex;gap:.45rem;margin-bottom:1.25rem;justify-content:center}
+.step{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,0.18)}
+.step.done{background:#7c3aed}
+.step.active{background:#c4b5fd;width:22px;border-radius:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:.65rem;width:100%}
+.btn-studio{padding:1.25rem .75rem;font-size:1rem;text-align:center}
+.btn-studio small{display:block;font-size:.7rem;margin-top:.35rem;opacity:.75;line-height:1.4}
+.film-item{display:flex;align-items:center;gap:.7rem;padding:.8rem .9rem;border:1px solid rgba(255,255,255,0.1);border-radius:9px;margin-bottom:.45rem;cursor:pointer;color:#fff;background:rgba(255,255,255,0.04);transition:all .2s;text-align:left}
+.film-item:hover{background:rgba(124,58,237,0.28);border-color:#7c3aed}
+.film-num{background:rgba(124,58,237,0.5);width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:500;flex-shrink:0}
+.time-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.45rem;width:100%;margin-bottom:.75rem}
+.time-btn{padding:.55rem;border:1px solid rgba(255,255,255,0.14);border-radius:8px;background:rgba(255,255,255,0.05);color:#fff;cursor:pointer;font-size:.82rem;transition:all .2s}
+.time-btn:hover{background:rgba(124,58,237,0.4);border-color:#7c3aed}
+.no-time{color:#888;font-size:.85rem;padding:1.5rem;text-align:center;border:1px dashed rgba(255,255,255,0.1);border-radius:10px}
+.screen-mock{background:rgba(255,255,255,0.09);border-radius:4px;padding:.28rem;text-align:center;color:#777;font-size:.68rem;letter-spacing:2px;margin-bottom:.75rem}
+.legend{display:flex;gap:.85rem;justify-content:center;margin-bottom:.6rem;font-size:.7rem;color:#999}
+.legend span{display:flex;align-items:center;gap:.3rem}
+.lb{width:11px;height:11px;border-radius:3px;border:1px solid rgba(255,255,255,0.18)}
+.seat-wrap{width:100%;overflow-y:auto;max-height:340px;padding-right:2px}
+.seat-wrap::-webkit-scrollbar{width:3px}
+.seat-wrap::-webkit-scrollbar-thumb{background:rgba(124,58,237,0.5);border-radius:2px}
+.row-block{margin-bottom:.4rem}
+.row-label{color:#777;font-size:.75rem;font-weight:500;margin-bottom:.25rem}
+.seat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+
+/* KURSI: kosong semua awalnya */
+.seat{
+  padding:.4rem;
+  border:1px solid rgba(255,255,255,0.25);
+  border-radius:6px;
+  font-size:.7rem;
+  color:#ccc;
+  cursor:pointer;
+  text-align:center;
+  transition:all .2s;
+  background:rgba(255,255,255,0.06);
+}
+.seat:hover{background:rgba(124,58,237,0.38);border-color:#7c3aed;color:#fff}
+.seat.selected{background:#7c3aed;border-color:#7c3aed;color:#fff;cursor:pointer}
+/* BOOKED = sudah dipesan orang lain setelah konfirmasi */
+.seat.booked{
+  background:rgba(239,68,68,0.15);
+  border-color:rgba(239,68,68,0.35);
+  color:rgba(239,68,68,0.5);
+  cursor:not-allowed;
+  text-decoration:line-through;
+}
+
+.sel-info{background:rgba(124,58,237,0.14);border:1px solid rgba(124,58,237,0.38);border-radius:9px;padding:.65rem .9rem;margin:.75rem 0 .6rem;text-align:left;font-size:.82rem;color:#c4b5fd;display:none}
+.ticket-wrap{background:#0a0a1a;border:2px dashed rgba(124,58,237,0.55);border-radius:12px;padding:1.35rem;width:100%;max-width:320px;position:relative;overflow:hidden}
+.ticket-wrap::before,.ticket-wrap::after{content:'';position:absolute;width:28px;height:28px;background:#111020;border-radius:50%;top:50%;transform:translateY(-50%)}
+.ticket-wrap::before{left:-14px}
+.ticket-wrap::after{right:-14px}
+.ticket-title{font-size:1.2rem;font-weight:500;color:#c4b5fd;text-align:center;margin-bottom:.9rem}
+.t-row{display:flex;justify-content:space-between;padding:.35rem 0;border-bottom:1px dashed rgba(255,255,255,0.09);font-size:.82rem}
+.t-row:last-child{border-bottom:none}
+.t-lbl{color:#777}
+.t-val{color:#fff;font-weight:500;text-align:right;max-width:180px}
+.t-code{text-align:center;margin-top:.9rem;font-family:monospace;font-size:1.05rem;color:#7c3aed;letter-spacing:4px;font-weight:500}
+.sidebar-overlay{position:absolute;inset:0;background:rgba(0,0,0,0);z-index:30;pointer-events:none;transition:background .25s;border-radius:12px}
+.sidebar-overlay.open{background:rgba(0,0,0,0.55);pointer-events:all}
+.sidebar{position:absolute;top:0;left:-300px;width:280px;height:100%;background:#0f0a1e;border-right:1px solid rgba(255,255,255,0.1);z-index:31;transition:left .25s;overflow-y:auto;border-radius:12px 0 0 12px}
+.sidebar.open{left:0}
+.sb-head{padding:1rem 1.1rem;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between}
+.sb-head h2{color:#c4b5fd;font-size:.95rem;font-weight:500}
+.close-sb{background:none;border:none;color:#888;font-size:1.2rem;cursor:pointer;padding:.2rem .4rem}
+.close-sb:hover{color:#fff}
+.sb-body{padding:1rem 1.1rem}
+.sb-label{color:#888;font-size:.72rem;letter-spacing:1px;margin-bottom:.4rem;text-transform:uppercase}
+.sb-input{width:100%;padding:.6rem .8rem;border:1px solid rgba(255,255,255,0.16);border-radius:8px;background:rgba(255,255,255,0.06);color:#fff;font-size:.85rem;margin-bottom:.65rem}
+.sb-input:focus{outline:none;border-color:#7c3aed}
+.sb-btn{width:100%;padding:.65rem;border-radius:8px;border:none;background:#7c3aed;color:#fff;font-size:.88rem;font-weight:500;cursor:pointer;margin-bottom:.5rem}
+.sb-btn:hover{background:#6d28d9}
+.sb-err{color:#f87171;font-size:.78rem;margin-bottom:.5rem;min-height:16px}
+.sb-ok{color:#4ade80;font-size:.78rem;margin-bottom:.5rem;min-height:16px}
+.sb-item{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:.65rem .8rem;margin-bottom:.45rem;font-size:.8rem}
+.sb-item .si-time{color:#c4b5fd;font-weight:500;margin-bottom:.15rem}
+.sb-item .si-film{color:#fff}
+.sb-item .si-studio{color:#888;font-size:.72rem}
+.sb-item-del{float:right;background:rgba(239,68,68,0.18);border:1px solid rgba(239,68,68,0.35);color:#f87171;border-radius:5px;padding:.15rem .45rem;font-size:.7rem;cursor:pointer}
+.sb-divider{border:none;border-top:1px solid rgba(255,255,255,0.08);margin:.75rem 0}
+.pin-screen{position:absolute;inset:0;background:rgba(0,0,0,0.85);z-index:50;display:none;align-items:center;justify-content:center;flex-direction:column;border-radius:12px}
+.pin-screen.show{display:flex}
+.pin-box{background:#0f0a1e;border:1px solid rgba(124,58,237,0.4);border-radius:14px;padding:2rem 1.5rem;text-align:center;width:260px}
+.pin-box h3{color:#c4b5fd;font-size:1rem;margin-bottom:.25rem}
+.pin-box p{color:#777;font-size:.78rem;margin-bottom:1.25rem}
+.pin-digits{display:flex;gap:.4rem;justify-content:center;margin-bottom:.85rem}
+.pd{width:36px;height:42px;border:1px solid rgba(255,255,255,0.18);border-radius:7px;background:rgba(255,255,255,0.06);color:#fff;font-size:1.1rem;text-align:center;font-family:monospace}
+.pd:focus{outline:none;border-color:#7c3aed}
+.pin-err{color:#f87171;font-size:.75rem;margin-bottom:.6rem;min-height:16px}
+.pin-btns{display:flex;gap:.5rem}
+.pin-btns button{flex:1;padding:.6rem;border-radius:8px;font-size:.85rem;cursor:pointer;font-weight:500}
+.pin-cancel{background:transparent;border:1px solid rgba(255,255,255,0.18);color:#999}
+.pin-ok{background:#7c3aed;border:none;color:#fff}
+.pin-ok:hover{background:#6d28d9}
+</style>
+</head>
+<body>
+
+<div class="fs-overlay" id="fs-overlay">
+  <div class="fs-inner" id="fs-inner"></div>
+  <div class="esc-hint">Tekan ESC untuk keluar</div>
+</div>
+
+<div class="app" id="app">
+<div class="stars" id="stars"></div>
+
+<div class="topbar">
+  <button class="hamburger" onclick="openSidebar()">
+    <span></span><span></span><span></span>
+  </button>
+  <span class="topbar-title">TAMSIS CINEMA</span>
+  <div class="topbar-right">
+    <button class="zoom-btn" onclick="enterFullscreen()">&#x26F6;</button>
+  </div>
+</div>
+
+<div class="sidebar-overlay" id="sb-overlay" onclick="closeSidebar()"></div>
+<div class="sidebar" id="sidebar">
+  <div class="sb-head">
+    <h2>🎞 Kelola Jadwal</h2>
+    <button class="close-sb" onclick="closeSidebar()">✕</button>
+  </div>
+  <div class="sb-body">
+    <div class="sb-label">Studio</div>
+    <select class="sb-input" id="sb-studio" onchange="updateSbFilms()">
+      <option value="">— Pilih Studio —</option>
+      <option value="Studio 1">Studio 1</option>
+      <option value="Studio 2">Studio 2</option>
+    </select>
+    <div class="sb-label">Film</div>
+    <select class="sb-input" id="sb-film"><option value="">— Pilih Film —</option></select>
+    <div class="sb-label">Jam Tayang</div>
+    <input class="sb-input" type="time" id="sb-time">
+    <div class="sb-err" id="sb-err"></div>
+    <div class="sb-ok" id="sb-ok"></div>
+    <button class="sb-btn" onclick="addSbSchedule()">+ Tambah Jadwal</button>
+    <hr class="sb-divider">
+    <div class="sb-label">Jadwal Aktif</div>
+    <div id="sb-list"><p style="color:#666;font-size:.78rem;text-align:center;padding:.75rem 0">Belum ada jadwal.</p></div>
+  </div>
+</div>
+
+<div class="pin-screen" id="pin-screen">
+  <div class="pin-box">
+    <h3>🔒 Akses Admin</h3>
+    <p>Masukkan password untuk mengelola jadwal</p>
+    <div class="pin-digits">
+      <input class="pd" type="password" maxlength="1" id="pd0" oninput="pnext(0)">
+      <input class="pd" type="password" maxlength="1" id="pd1" oninput="pnext(1)">
+      <input class="pd" type="password" maxlength="1" id="pd2" oninput="pnext(2)">
+      <input class="pd" type="password" maxlength="1" id="pd3" oninput="pnext(3)">
+      <input class="pd" type="password" maxlength="1" id="pd4" oninput="pnext(4)">
+      <input class="pd" type="password" maxlength="1" id="pd5" oninput="pnext(5)">
+    </div>
+    <div class="pin-err" id="pin-err"></div>
+    <div class="pin-btns">
+      <button class="pin-cancel" onclick="cancelPin()">Batal</button>
+      <button class="pin-ok" onclick="checkPin()">Masuk</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 1: WELCOME -->
+<div class="screen active" id="s-welcome">
+  <div class="content">
+    <div class="logo">🎬</div>
+    <h1>TAMSIS CINEMA</h1>
+    <p class="subtitle">Bioskop Mini Kesayangan Keluarga</p>
+    <button class="btn btn-primary" onclick="goTo('s-studio')">&#9654; MENONTON</button>
+    <p style="color:rgba(255,255,255,0.18);font-size:.72rem;margin-top:.75rem">✦ Ketuk ☰ kelola jadwal &nbsp;|&nbsp; ⛶ perbesar layar ✦</p>
+  </div>
+</div>
+
+<!-- SCREEN 2: STUDIO -->
+<div class="screen" id="s-studio">
+  <div class="content">
+    <button class="back-btn" onclick="goTo('s-welcome')">&#8592; Kembali</button>
+    <div class="step-bar"><div class="step active"></div><div class="step"></div><div class="step"></div><div class="step"></div></div>
+    <h1 style="font-size:1.35rem;margin-bottom:.2rem">Pilih Studio</h1>
+    <p class="subtitle">Setiap studio menayangkan film berbeda</p>
+    <div class="grid2">
+      <button class="btn btn-studio" onclick="selStudio('Studio 1')">🎭 Studio 1<small>Nussa • Jumbo • Sijuki • Bila Esok Ibu Tiada</small></button>
+      <button class="btn btn-studio btn-gold" onclick="selStudio('Studio 2')">🎥 Studio 2<small>Alas Roban • Makmum • Mertua Ngeri Kali • Andai Ibu...</small></button>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 3: FILM -->
+<div class="screen" id="s-film">
+  <div class="content">
+    <button class="back-btn" onclick="goTo('s-studio')">&#8592; Kembali</button>
+    <div class="step-bar"><div class="step done"></div><div class="step active"></div><div class="step"></div><div class="step"></div></div>
+    <h1 style="font-size:1.35rem;margin-bottom:.2rem">Pilih Film</h1>
+    <p class="subtitle" id="lbl-studio">—</p>
+    <div id="film-list" style="width:100%;text-align:left"></div>
+  </div>
+</div>
+
+<!-- SCREEN 4: JAM -->
+<div class="screen" id="s-time">
+  <div class="content">
+    <button class="back-btn" onclick="goTo('s-film')">&#8592; Kembali</button>
+    <div class="step-bar"><div class="step done"></div><div class="step done"></div><div class="step active"></div><div class="step"></div></div>
+    <h1 style="font-size:1.35rem;margin-bottom:.2rem">Pilih Jam Tayang</h1>
+    <p class="subtitle" id="lbl-filminfo">—</p>
+    <div class="time-grid" id="time-grid"></div>
+    <div id="no-time" class="no-time" style="display:none">
+      ⏰ Belum ada jadwal untuk film ini.<br>
+      <span style="font-size:.75rem;margin-top:.4rem;display:block;color:#666">Admin perlu menambahkan jadwal via menu ☰</span>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 5: KURSI -->
+<div class="screen" id="s-seat">
+  <div class="content" style="max-width:400px">
+    <button class="back-btn" onclick="goTo('s-time')">&#8592; Kembali</button>
+    <div class="step-bar"><div class="step done"></div><div class="step done"></div><div class="step done"></div><div class="step active"></div></div>
+    <h1 style="font-size:1.2rem;margin-bottom:.2rem">Pilih Kursi</h1>
+    <p class="subtitle" id="lbl-seat">—</p>
+    <div class="screen-mock">&#x25AC;&#x25AC;&#x25AC; LAYAR &#x25AC;&#x25AC;&#x25AC;</div>
+    <div class="legend">
+      <span><div class="lb" style="background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.25)"></div>Tersedia</span>
+      <span><div class="lb" style="background:#7c3aed;border-color:#7c3aed"></div>Dipilih</span>
+      <span><div class="lb" style="background:rgba(239,68,68,0.15);border-color:rgba(239,68,68,0.35)"></div>Terpesan</span>
+    </div>
+    <div class="seat-wrap" id="seat-grid"></div>
+    <div class="sel-info" id="sel-info"></div>
+    <button class="btn btn-primary" id="btn-confirm" onclick="confirmSeat()" style="display:none">Konfirmasi Kursi</button>
+  </div>
+</div>
+
+<!-- SCREEN 6: TIKET -->
+<div class="screen" id="s-ticket">
+  <div class="content">
+    <div style="font-size:2.5rem;margin-bottom:.75rem">🎟️</div>
+    <h1 style="font-size:1.25rem;margin-bottom:.2rem">Tiket Berhasil!</h1>
+    <p class="subtitle">Tunjukkan tiket ini kepada petugas</p>
+    <div class="ticket-wrap">
+      <div class="ticket-title">🎬 TAMSIS CINEMA</div>
+      <div id="ticket-body"></div>
+      <div class="t-code" id="ticket-code"></div>
+    </div>
+    <button class="btn btn-primary" onclick="reset()" style="margin-top:1.25rem">🎬 Pesan Tiket Lagi</button>
+  </div>
+</div>
+
+</div>
+
+<script>
+const films1 = ["Nussa","Jumbo","Sijuki","Bila Esok Ibu Tiada"];
+const films2 = ["Alas Roban","Makmum","Mertua Ngeri Kali","Andai Ibu Tidak Menikah Lagi Dengan Ayah"];
+const ROWS   = ['A','B','C','D','E','F','G','H'];
+
+let schedules = [];
+let st        = {studio:'', film:'', time:'', seats:[]};
+// bookedSeats: menyimpan kursi yang sudah dikonfirmasi per sesi (key = studio|film|time)
+let bookedSeats = {};
+let unlocked  = false;
+
+/* ── BINTANG ── */
+(function(){
+  const c = document.getElementById('stars');
+  for(let i=0;i<55;i++){
+    const s = document.createElement('div');
+    s.className = 'star';
+    s.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*100}%;opacity:${(Math.random()*.6+.1).toFixed(2)}`;
+    c.appendChild(s);
+  }
+})();
+
+/* ── FULLSCREEN ── */
+function enterFullscreen(){
+  const app   = document.getElementById('app');
+  const fs    = document.getElementById('fs-overlay');
+  const inner = document.getElementById('fs-inner');
+  inner.innerHTML = '';
+  const clone = app.cloneNode(true);
+  clone.style.borderRadius = '0';
+  clone.style.minHeight    = '100vh';
+  clone.style.height       = 'auto';
+  inner.appendChild(clone);
+  fs.classList.add('active');
+  syncClone(clone);
+}
+function exitFullscreen(){
+  document.getElementById('fs-overlay').classList.remove('active');
+  document.getElementById('fs-inner').innerHTML = '';
+}
+document.addEventListener('keydown', e => { if(e.key==='Escape') exitFullscreen(); });
+
+function syncClone(clone){
+  clone.addEventListener('click', function(e){
+    e.preventDefault();
+    const path = getPath(e.target, clone);
+    if(path){
+      const orig = getByPath(path, document.getElementById('app'));
+      if(orig && orig !== e.target){ orig.click(); setTimeout(()=>refreshClone(clone),50); }
+    }
+  }, true);
+  clone.addEventListener('change', function(e){
+    const path = getPath(e.target, clone);
+    if(path){
+      const orig = getByPath(path, document.getElementById('app'));
+      if(orig){ orig.value = e.target.value; orig.dispatchEvent(new Event('change')); setTimeout(()=>refreshClone(clone),50); }
+    }
+  }, true);
+  clone.addEventListener('input', function(e){
+    const path = getPath(e.target, clone);
+    if(path){
+      const orig = getByPath(path, document.getElementById('app'));
+      if(orig){ orig.value = e.target.value; orig.dispatchEvent(new Event('input')); setTimeout(()=>refreshClone(clone),50); }
+    }
+  }, true);
+}
+function refreshClone(clone){
+  const app   = document.getElementById('app');
+  const fresh = app.cloneNode(true);
+  fresh.style.borderRadius = '0';
+  fresh.style.minHeight    = '100vh';
+  fresh.style.height       = 'auto';
+  const inner = document.getElementById('fs-inner');
+  inner.innerHTML = '';
+  inner.appendChild(fresh);
+  syncClone(fresh);
+}
+function getPath(el, root){
+  const path = []; let cur = el;
+  while(cur && cur !== root){
+    const parent = cur.parentNode;
+    if(!parent) return null;
+    path.unshift(Array.from(parent.children).indexOf(cur));
+    cur = parent;
+  }
+  return path;
+}
+function getByPath(path, root){
+  let cur = root;
+  for(const idx of path){ if(!cur.children[idx]) return null; cur = cur.children[idx]; }
+  return cur;
+}
+
+/* ── NAVIGASI ── */
+function goTo(id){
+  document.querySelectorAll('#app .screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+/* ── PIN / SIDEBAR ── */
+function openSidebar(){
+  if(unlocked){ showSidebar(); return; }
+  ['pd0','pd1','pd2','pd3','pd4','pd5'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('pin-err').textContent = '';
+  document.getElementById('pin-screen').classList.add('show');
+  setTimeout(()=>document.getElementById('pd0').focus(), 100);
+}
+function cancelPin(){ document.getElementById('pin-screen').classList.remove('show'); }
+function pnext(i){ if(document.getElementById('pd'+i).value && i<5) document.getElementById('pd'+(i+1)).focus(); }
+function checkPin(){
+  const pw = ['pd0','pd1','pd2','pd3','pd4','pd5'].map(id=>document.getElementById(id).value).join('');
+  if(pw.toUpperCase()==='TAMSIS'){
+    document.getElementById('pin-screen').classList.remove('show');
+    unlocked = true; showSidebar();
+  } else {
+    document.getElementById('pin-err').textContent = 'Password salah!';
+    ['pd0','pd1','pd2','pd3','pd4','pd5'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('pd0').focus();
+  }
+}
+function showSidebar(){ renderSbList(); document.getElementById('sidebar').classList.add('open'); document.getElementById('sb-overlay').classList.add('open'); }
+function closeSidebar(){ document.getElementById('sidebar').classList.remove('open'); document.getElementById('sb-overlay').classList.remove('open'); }
+
+/* ── SIDEBAR JADWAL ── */
+function updateSbFilms(){
+  const studio = document.getElementById('sb-studio').value;
+  const sel    = document.getElementById('sb-film');
+  sel.innerHTML = '<option value="">— Pilih Film —</option>';
+  (studio==='Studio 1'?films1:studio==='Studio 2'?films2:[]).forEach(f=>{
+    const o=document.createElement('option'); o.value=f; o.textContent=f; sel.appendChild(o);
+  });
+}
+function addSbSchedule(){
+  const studio = document.getElementById('sb-studio').value;
+  const film   = document.getElementById('sb-film').value;
+  const time   = document.getElementById('sb-time').value;
+  const err    = document.getElementById('sb-err');
+  const ok     = document.getElementById('sb-ok');
+  err.textContent=''; ok.textContent='';
+  if(!studio||!film||!time){ err.textContent='Lengkapi semua data!'; return; }
+  if(schedules.find(s=>s.studio===studio&&s.film===film&&s.time===time)){ err.textContent='Jadwal ini sudah ada!'; return; }
+  schedules.push({studio,film,time});
+  ok.textContent='✓ Jadwal berhasil ditambahkan!';
+  document.getElementById('sb-studio').value='';
+  document.getElementById('sb-film').innerHTML='<option value="">— Pilih Film —</option>';
+  document.getElementById('sb-time').value='';
+  renderSbList();
+  setTimeout(()=>ok.textContent='', 2500);
+}
+function removeSched(i){ schedules.splice(i,1); renderSbList(); }
+function renderSbList(){
+  const el = document.getElementById('sb-list');
+  if(!schedules.length){ el.innerHTML='<p style="color:#666;font-size:.78rem;text-align:center;padding:.75rem 0">Belum ada jadwal.</p>'; return; }
+  el.innerHTML = schedules.map((s,i)=>`
+    <div class="sb-item">
+      <button class="sb-item-del" onclick="removeSched(${i})">Hapus</button>
+      <div class="si-time">🕐 ${s.time}</div>
+      <div class="si-film">${s.film}</div>
+      <div class="si-studio">${s.studio}</div>
+    </div>`).join('');
+}
+
+/* ── ALUR PEMILIHAN ── */
+function selStudio(s){
+  st.studio=s; st.film=''; st.time=''; st.seats=[];
+  document.getElementById('lbl-studio').textContent = s;
+  renderFilms(); goTo('s-film');
+}
+function renderFilms(){
+  const base  = st.studio==='Studio 1'?films1:films2;
+  const extra = schedules.filter(s=>s.studio===st.studio).map(s=>s.film);
+  const all   = [...new Set([...base,...extra])];
+  document.getElementById('film-list').innerHTML = all.map((f,i)=>`
+    <div class="film-item" onclick="selFilm('${f.replace(/'/g,"\\'").replace(/"/g,'&quot;')}')">
+      <div class="film-num">${i+1}</div>
+      <div style="flex:1">${f}</div>
+      <span style="color:#666;font-size:.9rem">›</span>
+    </div>`).join('');
+}
+function selFilm(f){
+  st.film=f; st.time=''; st.seats=[];
+  document.getElementById('lbl-filminfo').textContent = f+' — '+st.studio;
+  renderTimes(); goTo('s-time');
+}
+function renderTimes(){
+  const times  = [...new Set(schedules.filter(s=>s.studio===st.studio&&s.film===st.film).map(s=>s.time))].sort();
+  const grid   = document.getElementById('time-grid');
+  const noTime = document.getElementById('no-time');
+  if(!times.length){ grid.innerHTML=''; noTime.style.display='block'; }
+  else{ noTime.style.display='none'; grid.innerHTML=times.map(t=>`<button class="time-btn" onclick="selTime('${t}')">${t}</button>`).join(''); }
+}
+function selTime(t){
+  st.time=t; st.seats=[];
+  document.getElementById('lbl-seat').textContent = st.film+' — '+t;
+  renderSeats(); goTo('s-seat');
+}
+
+/* ── KURSI ── */
+function getSeatKey(){ return st.studio+'|'+st.film+'|'+st.time; }
+
+function renderSeats(){
+  const key    = getSeatKey();
+  const booked = bookedSeats[key] || [];
+
+  document.getElementById('seat-grid').innerHTML = ROWS.map(r=>`
+    <div class="row-block">
+      <div class="row-label">Baris ${r}</div>
+      <div class="seat-row">${[1,2,3,4].map(n=>{
+        const id     = r+n;
+        const isBook = booked.includes(id);
+        const isSel  = st.seats.includes(id);
+        if(isBook){
+          // sudah dipesan — tidak bisa diklik
+          return `<div class="seat booked" id="s-${id}" title="Sudah terpesan">${id}</div>`;
+        } else {
+          return `<div class="seat${isSel?' selected':''}" id="s-${id}" onclick="toggleSeat('${id}')">${id}</div>`;
+        }
+      }).join('')}</div>
+    </div>`).join('');
+
+  updSeatInfo();
+}
+
+function toggleSeat(id){
+  const key    = getSeatKey();
+  const booked = bookedSeats[key] || [];
+  if(booked.includes(id)) return; // jaga-jaga
+
+  const idx = st.seats.indexOf(id);
+  if(idx > -1) st.seats.splice(idx,1);
+  else if(st.seats.length < 6) st.seats.push(id);
+
+  const el = document.getElementById('s-'+id);
+  if(el) el.className = 'seat'+(st.seats.includes(id)?' selected':'');
+  updSeatInfo();
+}
+
+function updSeatInfo(){
+  const info = document.getElementById('sel-info');
+  const btn  = document.getElementById('btn-confirm');
+  if(st.seats.length){
+    info.style.display = 'block';
+    info.innerHTML = `Kursi dipilih: <strong>${st.seats.join(', ')}</strong> (${st.seats.length} kursi)`;
+    btn.style.display = 'block';
+  } else {
+    info.style.display = 'none';
+    btn.style.display  = 'none';
+  }
+}
+
+/* ── KONFIRMASI & TIKET ── */
+function confirmSeat(){
+  const key = getSeatKey();
+  // tandai kursi yang baru dipilih sebagai booked
+  if(!bookedSeats[key]) bookedSeats[key] = [];
+  st.seats.forEach(s => {
+    if(!bookedSeats[key].includes(s)) bookedSeats[key].push(s);
+  });
+
+  goTo('s-ticket');
+  const code = 'TMS'+Date.now().toString(36).toUpperCase().slice(-6);
+  document.getElementById('ticket-code').textContent = code;
+  const rows = [
+    ['Studio',  st.studio],
+    ['Film',    st.film],
+    ['Jam',     st.time],
+    ['Kursi',   st.seats.join(', ')],
+    ['Jumlah',  st.seats.length+' tiket'],
+    ['Tanggal', new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})]
+  ];
+  document.getElementById('ticket-body').innerHTML = rows.map(([l,v])=>
+    `<div class="t-row"><span class="t-lbl">${l}</span><span class="t-val">${v}</span></div>`).join('');
+}
+
+function reset(){
+  st = {studio:'', film:'', time:'', seats:[]};
+  goTo('s-welcome');
+}
+</script>
+</body>
+</html>
